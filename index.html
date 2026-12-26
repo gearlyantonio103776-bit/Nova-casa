@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova Casa Distribuidora — Online (Drive)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    :root {
+      --verde: #47A13B;
+      --verde-escuro: #357d2b;
+      --cinza: #5A5C5E;
+      --fundo: #F4F6F4;
+      --card: #FFFFFF;
+      --borda: #DCE3DC;
+      --texto: #222622;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--fundo); color: var(--texto); padding-bottom: 84px; }
+
+    header {
+      background: #fff; border-bottom: 2px solid var(--verde);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 16px; margin: 0; color: var(--cinza); line-height: 1.1; }
+    .brand small { display: block; font-size: 11px; color: var(--verde); font-weight: 600; }
+
+    main { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--borda);
+      border-radius: 12px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    h2 { font-size: 17px; margin: 0 0 12px; color: var(--verde-escuro); }
+    h3 { font-size: 14px; margin: 14px 0 8px; color: var(--cinza); border-bottom: 1px solid var(--borda); padding-bottom: 4px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-top: 10px; color: var(--cinza); }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; margin-top: 4px;
+      border: 1px solid #C8D0C8; border-radius: 8px; font-size: 14px; background: #fff;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--verde); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .inline-btn { display: flex; gap: 8px; align-items: flex-end; }
+    .inline-btn > div { flex: 1; }
+
+    button {
+      border: none; border-radius: 8px; padding: 11px 14px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--verde); color: #fff; width: 100%; margin-top: 14px; }
+    .btn-primary:hover { background: var(--verde-escuro); }
+    .btn-secondary { background: #E9EFE8; color: var(--verde-escuro); }
+    .btn-dark { background: var(--cinza); color: #fff; width: 100%; margin-top: 8px; }
+    .btn-danger { background: #FCE8E6; color: #C5221F; padding: 6px 10px; font-size: 12px; }
+
+    .item-card {
+      border-left: 4px solid var(--verde); background: #FAFCFA;
+      border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+      border-top: 1px solid var(--borda); border-right: 1px solid var(--borda); border-bottom: 1px solid var(--borda);
+    }
+    .sub-item {
+      background: #fff; border: 1px solid var(--borda); border-radius: 8px;
+      padding: 8px 10px; margin-top: 8px; font-size: 13px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    }
+    .item-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; }
+    .item-meta { font-size: 12px; color: #4A4F4A; margin-top: 4px; line-height: 1.45; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: #E3F3E0; color: var(--verde-escuro);
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; background: #999; }
+    .status-dot.on { background: var(--verde); }
+
+    #reader { width: 100%; margin-top: 10px; border-radius: 8px; overflow: hidden; display: none; }
+
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid var(--borda);
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20;
+    }
+    nav button { background: transparent; color: var(--cinza); border-radius: 0; padding: 10px 4px; font-size: 11px; font-weight: 600; }
+    nav button.active { color: var(--verde); border-top: 3px solid var(--verde); }
+
+    .toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: #222; color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 13px; display: none; z-index: 100;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="34" height="30" viewBox="0 0 60 54" fill="none">
+      <polygon points="30,4 6,24 14,24 14,50 46,50 46,24 54,24" fill="#47A13B"/>
+      <line x1="14" y1="30" x2="36" y2="20" stroke="#fff" stroke-width="2.5"/>
+      <line x1="30" y1="18" x2="30" y2="50" stroke="#fff" stroke-width="2.5"/>
+    </svg>
+    <div>
+      <h1>nova casa</h1>
+      <small><span id="dotStatus" class="status-dot"></span><span id="txtStatus">Offline (Local)</span></small>
+    </div>
+  </div>
+  <span class="badge" id="dataHojeBadge"></span>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<main>
+  <!-- RECEBIMENTO -->
+  <section id="tab-recebimento" class="tab active">
+    <div class="card">
+      <h2>Cadastrar Bônus / Comprovante</h2>
+      <div class="row">
+        <div>
+          <label>Nº do Bônus *</label>
+          <input id="recBonus" placeholder="Ex: 215761" />
+        </div>
+        <div>
+          <label>Data</label>
+          <input id="recData" type="date" />
+        </div>
+      </div>
+      <label>Fornecedor *</label>
+      <input id="recFornecedor" placeholder="Ex: 3M do Brasil" />
+      <div class="row">
+        <div>
+          <label>Nº Recibo / NF</label>
+          <input id="recNota" placeholder="Ex: 13617" />
+        </div>
+        <div>
+          <label>Valor do Pix (R$) *</label>
+          <input id="recPix" type="number" step="0.01" placeholder="25,00" />
+        </div>
+      </div>
+      <label>Foto do Recibo / Comprovante</label>
+      <input id="recFoto" type="file" accept="image/*" capture="environment" />
+      <button class="btn-primary" onclick="salvarRecebimento()">Salvar Bônus (Online no Drive)</button>
+    </div>
+
+    <div class="card">
+      <h2>Bônus do Dia (<span id="qtdRec">0</span>)</h2>
+      <div id="listaRecebimentos"></div>
+      <button class="btn-dark" onclick="gerarPdfConsolidado()">Gerar PDF Único Consolidado</button>
+      <button class="btn-primary" onclick="enviarEmailUnificado()">Enviar Relatório por E-mail</button>
+    </div>
+  </section>
+
+  <!-- REVERSA (MÚLTIPLOS PRODUTOS + MOTIVO INDIVIDUAL POR ITEM) -->
+  <section id="tab-reversa" class="tab">
+    <div class="card">
+      <h2>1. Dados do Carregamento</h2>
+      <div class="row">
+        <div>
+          <label>VOLUMES *</label>
+          <input id="revVolumes" type="number" value="1" />
+        </div>
+        <div>
+          <label>CARREGAMENTO *</label>
+          <input id="revCarregamento" placeholder="Ex: 384680" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>FROTA *</label>
+          <input id="revFrota" placeholder="Ex: 7077" />
+        </div>
+        <div>
+          <label>Motorista *</label>
+          <input id="revMotorista" placeholder="Ex: WILLAME SOUSA MORAIS" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>DATA</label>
+          <input id="revData" type="date" />
+        </div>
+        <div>
+          <label>HORÁRIO</label>
+          <input id="revHorario" type="time" />
+        </div>
+      </div>
+      <label>Foto do Carregamento / Reversa</label>
+      <input id="revFoto" type="file" accept="image/*" capture="environment" />
+
+      <h3>2. Produtos deste Carregamento</h3>
+      <div class="inline-btn">
+        <div>
+          <label>Código de Barras (pesquisa pela câmera)</label>
+          <input id="revCodigo" placeholder="Escaneie ou digite o cód. de barras..." onchange="buscarPorCodigoBarras(false)" />
+        </div>
+        <button type="button" class="btn-secondary" onclick="alternarScanner()">Ler Câmera</button>
+      </div>
+      <div id="reader"></div>
+
+      <div class="row">
+        <div>
+          <label>Código Reduzido (auto)</label>
+          <input id="revReduzido" placeholder="Ex: 3853" />
+        </div>
+        <div>
+          <label>Quantidade</label>
+          <input id="revQtdItem" type="number" value="1" min="1" />
+        </div>
+      </div>
+      <label>Descrição do Produto (auto)</label>
+      <input id="revDescricao" placeholder="Preenchido automaticamente..." />
+
+      <label>Motivo / Observação de Avaria deste Produto *</label>
+      <select id="revMotivoSelect" onchange="preencherMotivoPersonalizado()">
+        <option value="">Selecione um motivo rápido...</option>
+        <option value="O cliente não solicitou">O cliente não solicitou</option>
+        <option value="Avaria / Embalagem danificada">Avaria / Embalagem danificada</option>
+        <option value="Produto vencido / Validade próxima">Produto vencido / Validade próxima</option>
+        <option value="Produto errado / Trocado">Produto errado / Trocado</option>
+        <option value="Falta / Divergência de entrega">Falta / Divergência de entrega</option>
+        <option value="Cliente fechado / Recusou receber">Cliente fechado / Recusou receber</option>
+        <option value="OUTRO">Outro motivo (digitar abaixo)</option>
+      </select>
+      <textarea id="revMotivoItem" rows="2" placeholder="Descreva a avaria ou observação deste produto..."></textarea>
+
+      <button type="button" class="btn-secondary" style="width:100%; margin-top:10px;" onclick="adicionarProdutoListaReversa()">
+        + Adicionar Produto ao Carregamento
+      </button>
+
+      <div id="itensCarregamentoLista" style="margin-top:10px;"></div>
+
+      <button class="btn-primary" onclick="salvarReversa()">Salvar Reversa Completa (Drive + E-mail + WhatsApp)</button>
+    </div>
+
+    <div class="card">
+      <h2>Ocorrências de Reversa Salvas (<span id="qtdRev">0</span>)</h2>
+      <div id="listaReversa"></div>
+      <button class="btn-secondary" style="width:100%;" onclick="copiarWhatsApp()">Copiar Mensagem para WhatsApp</button>
+    </div>
+  </section>
+
+  <!-- PRODUTOS (3 CAMPOS: CÓDIGO DE BARRAS, CÓDIGO REDUZIDO, DESCRIÇÃO) -->
+  <section id="tab-produtos" class="tab">
+    <div class="card">
+      <h2>Cadastrar Produto (Catálogo Drive)</h2>
+      <div class="row">
+        <div>
+          <label>Código de Barras *</label>
+          <input id="prodCodigo" placeholder="Ex: 7891234567890" />
+        </div>
+        <div>
+          <label>Código Reduzido *</label>
+          <input id="prodReduzido" placeholder="Ex: 3853" />
+        </div>
+      </div>
+      <label>Descrição do Produto *</label>
+      <input id="prodDesc" placeholder="Ex: Vassoura Nylon Reforçada com Cabo" />
+      <button class="btn-primary" onclick="salvarProdutoManual()">Incluir Produto</button>
+      <button class="btn-secondary" style="width:100%; margin-top:8px;" onclick="sincronizarProdutosDrive()">Atualizar Catálogo do Drive</button>
+    </div>
+    <div class="card">
+      <h2>Catálogo Atual (<span id="qtdProd">0</span>)</h2>
+      <div id="listaProdutos"></div>
+    </div>
+  </section>
+
+  <!-- CONFIG / ENVIO -->
+  <section id="tab-resumo" class="tab">
+    <div class="card">
+      <h2>Conexão com o Google Drive</h2>
+      <label>URL do App da Web (Apps Script)</label>
+      <input id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      <button class="btn-secondary" style="width:100%; margin-top:8px;" onclick="salvarUrlDrive()">Salvar &amp; Conectar ao Drive</button>
+      <p style="font-size:12px; color:#555; margin-top:8px;">
+        Quando conectada, cada produto novo, bônus, reversa e foto é enviado direto para a sua planilha e pasta <strong>NovaCasa_App_Fotos</strong> no Google Drive.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Envio Consolidado por E-mail</h2>
+      <p style="font-size:13px; color:#4A4F4A; margin-top:0;">
+        E-mail administrador: <strong>gearly.antonio.103776@gmail.com</strong>
+      </p>
+      <div class="item-meta" id="resumoTexto"></div>
+      <button class="btn-dark" onclick="gerarPdfConsolidado()">1. Baixar PDF Único Consolidado</button>
+      <button class="btn-primary" onclick="enviarEmailUnificado()">2. Abrir E-mail Pronto</button>
+      <button class="btn-danger" style="width:100%; margin-top:12px;" onclick="limparDia()">Limpar Lista da Tela</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" onclick="abrirAba('recebimento', this)">Recebimento</button>
+  <button onclick="abrirAba('reversa', this)">Reversa</button>
+  <button onclick="abrirAba('produtos', this)">Produtos</button>
+  <button onclick="abrirAba('resumo', this)">Drive / PDF</button>
+</nav>
+
+<script>
+  const EMAIL_ADMIN = "gearly.antonio.103776@gmail.com";
+  let SCRIPT_URL = localStorage.getItem("nc_script_url") || "";
+  let recebimentos = JSON.parse(localStorage.getItem("nc_recebimentos") || "[]");
+  let reversas = JSON.parse(localStorage.getItem("nc_reversas") || "[]");
+  let produtos = JSON.parse(localStorage.getItem("nc_produtos") || "[]");
+  let itensReversaAtual = [];
+  let html5QrCode = null;
+  let scannerAtivo = false;
+
+  const hoje = new Date();
+  const isoHoje = hoje.toISOString().split("T")[0];
+  document.getElementById("dataHojeBadge").textContent = hoje.toLocaleDateString("pt-BR");
+  document.getElementById("recData").value = isoHoje;
+  document.getElementById("revData").value = isoHoje;
+  document.getElementById("revHorario").value = hoje.toTimeString().slice(0,5);
+  document.getElementById("scriptUrlInput").value = SCRIPT_URL;
+
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => t.style.display = "none", 2600);
+  }
+
+  function atualizarStatusOnline() {
+    const dot = document.getElementById("dotStatus");
+    const txt = document.getElementById("txtStatus");
+    if (SCRIPT_URL) {
+      dot.classList.add("on");
+      txt.textContent = "Conectado ao Drive";
+    } else {
+      dot.classList.remove("on");
+      txt.textContent = "Offline (Configure URL)";
+    }
+  }
+
+  function abrirAba(nome, btn) {
+    document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
+    document.getElementById("tab-" + nome).classList.add("active");
+    btn.classList.add("active");
+    if (scannerAtivo && nome !== "reversa") pararScanner();
+    renderizar();
+  }
+
+  function preencherMotivoPersonalizado() {
+    const val = document.getElementById("revMotivoSelect").value;
+    const txt = document.getElementById("revMotivoItem");
+    if (val && val !== "OUTRO") txt.value = val;
+    else if (val === "OUTRO") { txt.value = ""; txt.focus(); }
+  }
+
+  async function salvarUrlDrive() {
+    SCRIPT_URL = document.getElementById("scriptUrlInput").value.trim();
+    localStorage.setItem("nc_script_url", SCRIPT_URL);
+    atualizarStatusOnline();
+    if (SCRIPT_URL) await sincronizarProdutosDrive();
+    else toast("URL removida");
+  }
+
+  async function enviarParaDrive(payload) {
+    if (!SCRIPT_URL) return false;
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return true;
+    } catch (e) {
+      toast("Sem internet — salvo localmente");
+      return false;
+    }
+  }
+
+  async function sincronizarProdutosDrive() {
+    if (!SCRIPT_URL) return toast("Configure a URL do Drive na aba Drive / PDF");
+    try {
+      const resp = await fetch(`${SCRIPT_URL}?action=getProdutos`);
+      const data = await resp.json();
+      if (Array.isArray(data.produtos)) {
+        produtos = data.produtos;
+        localStorage.setItem("nc_produtos", JSON.stringify(produtos));
+        renderizar();
+        toast(`${produtos.length} produtos sincronizados do Drive!`);
+      }
+    } catch (e) {
+      toast("Erro ao ler planilha do Drive");
+    }
+  }
+
+  function lerArquivoBase64(inputEl) {
+    return new Promise(resolve => {
+      const file = inputEl.files[0];
+      if (!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function alternarScanner() {
+    if (scannerAtivo) return pararScanner();
+    const div = document.getElementById("reader");
+    div.style.display = "block";
+    html5QrCode = new Html5Qrcode("reader");
+    try {
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 140 } },
+        (decodedText) => {
+          document.getElementById("revCodigo").value = decodedText.trim();
+          pararScanner();
+          buscarPorCodigoBarras(true);
+        }
+      );
+      scannerAtivo = true;
+    } catch (err) {
+      div.style.display = "none";
+      toast("Permita acesso à câmera (ou use HTTPS)");
+    }
+  }
+
+  async function pararScanner() {
+    if (html5QrCode && scannerAtivo) {
+      await html5QrCode.stop();
+      html5QrCode.clear();
+    }
+    scannerAtivo = false;
+    document.getElementById("reader").style.display = "none";
+  }
+
+  async function buscarPorCodigoBarras(veioDaCamera) {
+    const cod = document.getElementById("revCodigo").value.trim();
+    if (!cod) return;
+
+    let p = produtos.find(item => String(item.codigo || "").trim() === cod);
+    if (!p && !veioDaCamera) {
+      p = produtos.find(item => String(item.reduzido || "").trim() === cod);
+    }
+
+    if (p) {
+      document.getElementById("revCodigo").value = p.codigo || cod;
+      document.getElementById("revReduzido").value = p.reduzido || "";
+      document.getElementById("revDescricao").value = p.descricao || "";
+      toast("Produto encontrado!");
+      return;
+    }
+
+    const novaDesc = prompt(`Código de barras "${cod}" não encontrado.\nDigite a DESCRIÇÃO para cadastrar no Drive:`);
+    if (novaDesc && novaDesc.trim()) {
+      const novoRed = prompt(`Digite o CÓDIGO REDUZIDO para "${novaDesc.trim()}" (opcional):`) || "";
+      const descLimpa = novaDesc.trim();
+      const redLimpo = novoRed.trim();
+      produtos.push({ codigo: cod, reduzido: redLimpo, descricao: descLimpa });
+      localStorage.setItem("nc_produtos", JSON.stringify(produtos));
+      document.getElementById("revDescricao").value = descLimpa;
+      document.getElementById("revReduzido").value = redLimpo;
+      await enviarParaDrive({ type: "produto", codigo: cod, reduzido: redLimpo, descricao: descLimpa });
+      renderizar();
+      toast("Produto cadastrado e sincronizado!");
+    }
+  }
+
+  function adicionarProdutoListaReversa() {
+    const codigo = document.getElementById("revCodigo").value.trim();
+    const reduzido = document.getElementById("revReduzido").value.trim();
+    const descricao = document.getElementById("revDescricao").value.trim();
+    const qtd = document.getElementById("revQtdItem").value || "1";
+    const motivo = document.getElementById("revMotivoItem").value.trim();
+
+    if (!descricao && !codigo) return toast("Leia ou informe o produto primeiro");
+    if (!motivo) return toast("Informe o motivo/observação deste produto");
+
+    itensReversaAtual.push({ id: Date.now(), codigo, reduzido, descricao, qtd, motivo });
+
+    document.getElementById("revCodigo").value = "";
+    document.getElementById("revReduzido").value = "";
+    document.getElementById("revDescricao").value = "";
+    document.getElementById("revQtdItem").value = "1";
+    document.getElementById("revMotivoSelect").value = "";
+    document.getElementById("revMotivoItem").value = "";
+    renderizarItensCarregamento();
+    toast("Produto adicionado ao carregamento!");
+  }
+
+  function removerItemCarregamento(id) {
+    itensReversaAtual = itensReversaAtual.filter(i => i.id !== id);
+    renderizarItensCarregamento();
+  }
+
+  function renderizarItensCarregamento() {
+    const el = document.getElementById("itensCarregamentoLista");
+    if (!itensReversaAtual.length) {
+      el.innerHTML = "<p style='font-size:12px;color:#777;margin:6px 0;'>Nenhum produto adicionado a este carregamento ainda.</p>";
+      return;
+    }
+    el.innerHTML = itensReversaAtual.map((item, i) => `
+      <div class="sub-item">
+        <div>
+          <strong>${i+1}. ${item.descricao || item.codigo}</strong> (${item.qtd} un.)<br>
+          <span style="color:#555;font-size:12px;">
+            ${item.reduzido ? `Red: ${item.reduzido} | ` : ""}${item.codigo ? `EAN: ${item.codigo}` : ""}<br>
+            <strong>Motivo:</strong> ${item.motivo}
+          </span>
+        </div>
+        <button type="button" class="btn-danger" onclick="removerItemCarregamento(${item.id})">X</button>
+      </div>
+    `).join("");
+  }
+
+  async function salvarProdutoManual() {
+    const codigo = document.getElementById("prodCodigo").value.trim();
+    const reduzido = document.getElementById("prodReduzido").value.trim();
+    const descricao = document.getElementById("prodDesc").value.trim();
+    if (!codigo && !reduzido) return toast("Informe o Código de Barras ou Reduzido");
+    if (!descricao) return toast("Informe a Descrição do Produto");
+
+    const idx = produtos.findIndex(p =>
+      (codigo && p.codigo === codigo) || (reduzido && p.reduzido === reduzido)
+    );
+    if (idx >= 0) {
+      produtos[idx] = { codigo: codigo || produtos[idx].codigo, reduzido: reduzido || produtos[idx].reduzido, descricao };
+    } else {
+      produtos.push({ codigo, reduzido, descricao });
+    }
+    localStorage.setItem("nc_produtos", JSON.stringify(produtos));
+    await enviarParaDrive({ type: "produto", codigo, reduzido, descricao });
+    document.getElementById("prodCodigo").value = "";
+    document.getElementById("prodReduzido").value = "";
+    document.getElementById("prodDesc").value = "";
+    renderizar();
+    toast("Produto incluído no catálogo!");
+  }
+
+  async function salvarRecebimento() {
+    const bonus = document.getElementById("recBonus").value.trim();
+    const fornecedor = document.getElementById("recFornecedor").value.trim();
+    const nota = document.getElementById("recNota").value.trim();
+    const data = document.getElementById("recData").value;
+    const pix = parseFloat(document.getElementById("recPix").value || "0");
+    if (!bonus || !fornecedor) return toast("Preencha Bônus e Fornecedor");
+
+    const foto = await lerArquivoBase64(document.getElementById("recFoto"));
+    recebimentos.push({ id: Date.now(), bonus, fornecedor, nota, data, pix, foto });
+    localStorage.setItem("nc_recebimentos", JSON.stringify(recebimentos));
+    await enviarParaDrive({ type: "recebimento", bonus, fornecedor, nota, data, pix, fotoBase64: foto });
+
+    document.getElementById("recBonus").value = "";
+    document.getElementById("recFornecedor").value = "";
+    document.getElementById("recNota").value = "";
+    document.getElementById("recPix").value = "";
+    document.getElementById("recFoto").value = "";
+    renderizar();
+    toast("Bônus salvo!");
+  }
+
+  async function salvarReversa() {
+    const volumes = document.getElementById("revVolumes").value || "1";
+    const carregamento = document.getElementById("revCarregamento").value.trim();
+    const frota = document.getElementById("revFrota").value.trim();
+    const motorista = document.getElementById("revMotorista").value.trim();
+    const data = document.getElementById("revData").value;
+    const horario = document.getElementById("revHorario").value;
+    if (!carregamento || !frota || !motorista) return toast("Preencha Carregamento, Frota e Motorista");
+
+    if (!itensReversaAtual.length) {
+      const desc = document.getElementById("revDescricao").value.trim();
+      const mot = document.getElementById("revMotivoItem").value.trim();
+      if (desc && mot) adicionarProdutoListaReversa();
+      else return toast("Adicione pelo menos 1 produto com motivo");
+    }
+
+    const foto = await lerArquivoBase64(document.getElementById("revFoto"));
+    const itensCopia = [...itensReversaAtual];
+    reversas.push({ id: Date.now(), volumes, carregamento, frota, motorista, data, horario, itens: itensCopia, foto });
+    localStorage.setItem("nc_reversas", JSON.stringify(reversas));
+
+    for (const item of itensCopia) {
+      await enviarParaDrive({
+        type: "reversa",
+        codigo: item.codigo,
+        reduzido: item.reduzido,
+        descricao: `${item.descricao} (${item.qtd} un.)`,
+        volumes, carregamento, frota, motorista, data, horario,
+        motivo: item.motivo,
+        fotoBase64: foto
+      });
+    }
+
+    await enviarParaDrive({
+      type: "reversa_email",
+      volumes, carregamento, frota, motorista, data, horario,
+      itens: itensCopia
+    });
+
+    const msgWpp = montarTextoWhatsApp({ volumes, carregamento, frota, motorista, data, horario, itens: itensCopia });
+    if (navigator.clipboard) navigator.clipboard.writeText(msgWpp);
+
+    itensReversaAtual = [];
+    document.getElementById("revFoto").value = "";
+    renderizarItensCarregamento();
+    renderizar();
+    toast("Reversa salva! E-mail enviado e WhatsApp copiado!");
+  }
+
+  function formatarDataCurta(iso) {
+    if (!iso) return "";
+    const [, m, d] = iso.split("-");
+    return `${d}/${m}`;
+  }
+
+  function montarTextoWhatsApp(r) {
+    let txt = `📦 VOLUMES: ${r.volumes}\n`;
+    txt += `🚚 - CARREGAMENTO: ${r.carregamento}\n`;
+    txt += `📊 - FROTA: ${r.frota}\n`;
+    txt += `Motorista: ${r.motorista}\n`;
+    txt += `📅 - DATA: ${formatarDataCurta(r.data)}\n`;
+    txt += `📷 - HORÁRIO: ${r.horario}\n`;
+    if (r.itens && r.itens.length) {
+      txt += `PRODUTOS / MOTIVOS:\n`;
+      r.itens.forEach((item, idx) => {
+        const cods = [item.reduzido ? `Cód: ${item.reduzido}` : "", item.codigo ? `EAN: ${item.codigo}` : ""].filter(Boolean).join(" | ");
+        txt += `${idx+1}) ${item.descricao || item.codigo} (${item.qtd} un.) ${cods ? `[${cods}]` : ""}\n   MOTIVO: ${item.motivo}\n`;
+      });
+    }
+    return txt.trim();
+  }
+
+  function copiarWhatsApp() {
+    if (!reversas.length) return toast("Nenhuma reversa cadastrada");
+    navigator.clipboard.writeText(reversas.map(montarTextoWhatsApp).join("\n\n---\n\n"));
+    toast("Mensagem copiada para WhatsApp!");
+  }
+
+  function gerarPdfConsolidado() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    let y = 16;
+    doc.setFontSize(14);
+    doc.setTextColor(71, 161, 59);
+    doc.text("Nova Casa Distribuidora - Relatorio Consolidado", 14, y);
+    y += 8;
+
+    doc.setFontSize(11);
+    doc.setTextColor(40, 40, 40);
+    doc.text(`BONUS: ${recebimentos.map(r => r.bonus).join(", ") || "Nenhum"}`, 14, y);
+    y += 8;
+
+    let totalPix = 0;
+    recebimentos.forEach((r, i) => {
+      totalPix += Number(r.pix || 0);
+      if (y > 265) { doc.addPage(); y = 16; }
+      doc.setFontSize(10);
+      doc.text(`${i+1}) BONUS ${r.bonus} PIX ${Number(r.pix).toFixed(2).replace(".", ",")} | ${r.fornecedor} | NF: ${r.nota || "-"}`, 14, y);
+      y += 6;
+      if (r.foto) {
+        try {
+          if (y > 190) { doc.addPage(); y = 16; }
+          doc.addImage(r.foto, "JPEG", 14, y, 120, 70);
+          y += 76;
+        } catch (e) {}
+      }
+    });
+    doc.text(`Total Pix do Dia: R$ ${totalPix.toFixed(2).replace(".", ",")}`, 14, y + 4);
+    y += 14;
+
+    if (reversas.length) {
+      if (y > 250) { doc.addPage(); y = 16; }
+      doc.setFontSize(13);
+      doc.setTextColor(71, 161, 59);
+      doc.text("Ocorrencias de Reversa", 14, y);
+      y += 8;
+      doc.setFontSize(10);
+      doc.setTextColor(40, 40, 40);
+      reversas.forEach(r => {
+        if (y > 250) { doc.addPage(); y = 16; }
+        doc.text(`CARREGAMENTO: ${r.carregamento} | FROTA: ${r.frota} | VOLUMES: ${r.volumes}`, 14, y); y += 5;
+        doc.text(`Motorista: ${r.motorista} | DATA: ${formatarDataCurta(r.data)} | HORARIO: ${r.horario}`, 14, y); y += 5;
+        (r.itens || []).forEach((item, i) => {
+          if (y > 270) { doc.addPage(); y = 16; }
+          doc.text(`  ${i+1}) ${item.descricao || item.codigo} (${item.qtd} un.) - Motivo: ${item.motivo}`, 14, y); y += 5;
+        });
+        y += 4;
+      });
+    }
+    doc.save(`NovaCasa_Consolidado_${isoHoje}.pdf`);
+    toast("PDF consolidado baixado!");
+  }
+
+  function enviarEmailUnificado() {
+    const bonusStr = recebimentos.map(r => r.bonus).join(" , ");
+    const totalPix = recebimentos.reduce((acc, r) => acc + Number(r.pix || 0), 0);
+    const assunto = bonusStr ? `BÔNUS: ${bonusStr}` : `Relatório Consolidado Nova Casa - ${hoje.toLocaleDateString("pt-BR")}`;
+    let corpo = "Boa tarde segue os bônus e seus respectivos comprovantes em anexo\n\n";
+    if (recebimentos.length) {
+      corpo += "=== RECEBIMENTO (BÔNUS E PIX) ===\n";
+      recebimentos.forEach(r => {
+        corpo += `BONUS ${r.bonus} PIX ${Number(r.pix).toFixed(2).replace(".", ",")} | Fornecedor: ${r.fornecedor} | Recibo/NF: ${r.nota || "-"}\n`;
+      });
+      corpo += `TOTAL PIX: R$ ${totalPix.toFixed(2).replace(".", ",")}\n\n`;
+    }
+    if (reversas.length) {
+      corpo += "=== REVERSA ===\n" + reversas.map(montarTextoWhatsApp).join("\n\n");
+    }
+    gerarPdfConsolidado();
+    window.location.href = `mailto:${encodeURIComponent(EMAIL_ADMIN)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+  }
+
+  function limparDia() {
+    if (!confirm("Limpar apenas a lista exibida na tela? (O que já foi salvo no Drive continua lá)")) return;
+    recebimentos = [];
+    reversas = [];
+    localStorage.setItem("nc_recebimentos", "[]");
+    localStorage.setItem("nc_reversas", "[]");
+    renderizar();
+  }
+
+  function renderizar() {
+    document.getElementById("qtdRec").textContent = recebimentos.length;
+    document.getElementById("listaRecebimentos").innerHTML = recebimentos.map(r => `
+      <div class="item-card">
+        <div class="item-header"><span>BÔNUS ${r.bonus} — ${r.fornecedor}</span></div>
+        <div class="item-meta">NF: ${r.nota || "-"} | Pix: <strong>R$ ${Number(r.pix).toFixed(2).replace(".", ",")}</strong></div>
+      </div>
+    `).join("") || "<p style='font-size:13px;color:#777'>Nenhum bônus adicionado.</p>";
+
+    document.getElementById("qtdRev").textContent = reversas.length;
+    document.getElementById("listaReversa").innerHTML = reversas.map(r => `
+      <div class="item-card">
+        <div class="item-header"><span>Carregamento ${r.carregamento} — Frota ${r.frota}</span></div>
+        <div class="item-meta">${montarTextoWhatsApp(r).replace(/\n/g, "<br>")}</div>
+      </div>
+    `).join("") || "<p style='font-size:13px;color:#777'>Nenhuma reversa cadastrada.</p>";
+
+    document.getElementById("qtdProd").textContent = produtos.length;
+    document.getElementById("listaProdutos").innerHTML = produtos.map(p => `
+      <div class="item-card">
+        <div class="item-meta">
+          <strong>${p.descricao}</strong><br>
+          Cód. Reduzido: <strong>${p.reduzido || "-"}</strong> | Cód. Barras: ${p.codigo || "-"}
+        </div>
+      </div>
+    `).join("") || "<p style='font-size:13px;color:#777'>Nenhum produto cadastrado ainda.</p>";
+
+    const totalPix = recebimentos.reduce((acc, r) => acc + Number(r.pix || 0), 0);
+    document.getElementById("resumoTexto").innerHTML = `
+      • Bônus do dia: <strong>${recebimentos.length}</strong> (Total Pix: <strong>R$ ${totalPix.toFixed(2).replace(".", ",")}</strong>)<br>
+      • Reversas do dia: <strong>${reversas.length}</strong>
+    `;
+  }
+
+  atualizarStatusOnline();
+  renderizarItensCarregamento();
+  renderizar();
+  if (SCRIPT_URL) sincronizarProdutosDrive();
+</script>
+</body>
+</html>
